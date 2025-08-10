@@ -1,0 +1,336 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Inter:wght@100..900&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(20, 14.3%, 4.1%);
+  --foreground: hsl(60, 9.1%, 97.8%);
+  --card: hsl(20, 14.3%, 4.1%);
+  --card-foreground: hsl(60, 9.1%, 97.8%);
+  --popover: hsl(0, 0%, 3.9%);
+  --popover-foreground: hsl(60, 9.1%, 97.8%);
+  --primary: hsl(20.5, 90.2%, 48.2%);
+  --primary-foreground: hsl(60, 9.1%, 97.8%);
+  --secondary: hsl(12, 6.5%, 15.1%);
+  --secondary-foreground: hsl(60, 9.1%, 97.8%);
+  --muted: hsl(12, 6.5%, 15.1%);
+  --muted-foreground: hsl(24, 5.4%, 63.9%);
+  --accent: hsl(12, 6.5%, 15.1%);
+  --accent-foreground: hsl(60, 9.1%, 97.8%);
+  --destructive: hsl(0, 72.2%, 50.6%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --border: hsl(12, 6.5%, 15.1%);
+  --input: hsl(12, 6.5%, 15.1%);
+  --ring: hsl(20.5, 90.2%, 48.2%);
+  --chart-1: hsl(20.5, 90.2%, 48.2%);
+  --chart-2: hsl(160, 60%, 45%);
+  --chart-3: hsl(30, 80%, 55%);
+  --chart-4: hsl(280, 65%, 60%);
+  --chart-5: hsl(340, 75%, 55%);
+  --radius: 0.5rem;
+  
+  /* Gruvbox colors - Enhanced for skull aesthetic */
+  --gruvbox-dark: hsl(0, 0%, 8%);
+  --gruvbox-bg: hsl(20, 10%, 12%);
+  --gruvbox-gray: hsl(20, 8%, 18%);
+  --gruvbox-orange: hsl(35, 85%, 55%);
+  --gruvbox-orange-dark: hsl(35, 90%, 45%);
+  --gruvbox-orange-light: hsl(40, 80%, 65%);
+  --gruvbox-green: hsl(120, 30%, 45%);
+  --gruvbox-green-light: hsl(120, 25%, 55%);
+  --gruvbox-cream: hsl(45, 40%, 75%);
+  --gruvbox-beige: hsl(35, 25%, 65%);
+  --gruvbox-red: hsl(0, 70%, 55%);
+  --gruvbox-yellow: hsl(50, 80%, 60%);
+  
+  /* Custom fonts */
+  --font-mono: 'JetBrains Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+.dark {
+  --background: hsl(20, 14.3%, 4.1%);
+  --foreground: hsl(60, 9.1%, 97.8%);
+  --card: hsl(20, 14.3%, 4.1%);
+  --card-foreground: hsl(60, 9.1%, 97.8%);
+  --popover: hsl(0, 0%, 3.9%);
+  --popover-foreground: hsl(60, 9.1%, 97.8%);
+  --primary: hsl(20.5, 90.2%, 48.2%);
+  --primary-foreground: hsl(60, 9.1%, 97.8%);
+  --secondary: hsl(12, 6.5%, 15.1%);
+  --secondary-foreground: hsl(60, 9.1%, 97.8%);
+  --muted: hsl(12, 6.5%, 15.1%);
+  --muted-foreground: hsl(24, 5.4%, 63.9%);
+  --accent: hsl(12, 6.5%, 15.1%);
+  --accent-foreground: hsl(60, 9.1%, 97.8%);
+  --destructive: hsl(0, 72.2%, 50.6%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --border: hsl(12, 6.5%, 15.1%);
+  --input: hsl(12, 6.5%, 15.1%);
+  --ring: hsl(20.5, 90.2%, 48.2%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-gruvbox-dark text-gruvbox-cream font-sans antialiased;
+  }
+}
+
+@layer components {
+  .gruvbox-dark {
+    background-color: var(--gruvbox-dark);
+  }
+  
+  .gruvbox-bg {
+    background-color: var(--gruvbox-bg);
+  }
+  
+  .gruvbox-gray {
+    background-color: var(--gruvbox-gray);
+  }
+  
+  .gruvbox-orange {
+    color: var(--gruvbox-orange);
+  }
+  
+  .gruvbox-green {
+    color: var(--gruvbox-green);
+  }
+  
+  .gruvbox-cream {
+    color: var(--gruvbox-cream);
+  }
+  
+  .gruvbox-beige {
+    color: var(--gruvbox-beige);
+  }
+  
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+  
+  .font-sans {
+    font-family: var(--font-sans);
+  }
+}
+
+@layer utilities {
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  
+  .animate-glitch {
+    animation: glitch 2s linear infinite;
+  }
+  
+  .animate-matrix {
+    animation: matrix 20s linear infinite;
+  }
+  
+  .animate-morph {
+    animation: morph 8s ease-in-out infinite;
+  }
+  
+  .animate-terminal-cursor {
+    animation: terminal-cursor 1s ease-in-out infinite alternate;
+  }
+  
+  .animate-fade-in-up {
+    animation: fadeInUp 0.6s ease-out;
+  }
+  
+  .card-3d {
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  
+  .card-3d:hover {
+    transform: rotateY(10deg) rotateX(10deg) translateZ(20px);
+  }
+  
+  .terminal-window {
+    background: linear-gradient(145deg, var(--gruvbox-dark), var(--gruvbox-bg));
+    border: 1px solid var(--gruvbox-gray);
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(10px);
+  }
+  
+  .ascii-skull {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    color: var(--gruvbox-orange);
+    white-space: pre;
+    text-shadow: 0 0 10px rgba(254, 128, 25, 0.5);
+  }
+  
+  .glitch-text {
+    position: relative;
+  }
+  
+  .glitch-text:before,
+  .glitch-text:after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  
+  .glitch-text:before {
+    animation: glitch 2s linear infinite;
+    color: var(--gruvbox-orange);
+    z-index: -1;
+  }
+  
+  .glitch-text:after {
+    animation: glitch 2s linear infinite reverse;
+    color: var(--gruvbox-green);
+    z-index: -2;
+  }
+  
+  .hexagon {
+    width: 60px;
+    height: 34.64px;
+    background: var(--gruvbox-orange);
+    position: relative;
+    margin: 17.32px 0;
+  }
+  
+  .hexagon:before,
+  .hexagon:after {
+    content: "";
+    position: absolute;
+    width: 0;
+    border-left: 30px solid transparent;
+    border-right: 30px solid transparent;
+  }
+  
+  .hexagon:before {
+    bottom: 100%;
+    border-bottom: 17.32px solid var(--gruvbox-orange);
+  }
+  
+  .hexagon:after {
+    top: 100%;
+    border-top: 17.32px solid var(--gruvbox-orange);
+  }
+}
+
+@keyframes float {
+  0%, 100% { 
+    transform: translateY(0px) rotate(0deg); 
+  }
+  33% { 
+    transform: translateY(-10px) rotate(1deg); 
+  }
+  66% { 
+    transform: translateY(-5px) rotate(-1deg); 
+  }
+}
+
+@keyframes glitch {
+  0%, 100% { 
+    transform: translateX(0); 
+  }
+  20% { 
+    transform: translateX(-2px); 
+  }
+  40% { 
+    transform: translateX(-2px); 
+  }
+  60% { 
+    transform: translateX(2px); 
+  }
+  80% { 
+    transform: translateX(2px); 
+  }
+}
+
+@keyframes matrix {
+  0% { 
+    transform: translateY(-100vh); 
+  }
+  100% { 
+    transform: translateY(100vh); 
+  }
+}
+
+@keyframes morph {
+  0%, 100% { 
+    clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+  }
+  25% { 
+    clip-path: polygon(0% 0%, 90% 10%, 100% 100%, 10% 90%);
+  }
+  50% { 
+    clip-path: polygon(10% 0%, 100% 10%, 90% 100%, 0% 90%);
+  }
+  75% { 
+    clip-path: polygon(0% 10%, 100% 0%, 100% 90%, 0% 100%);
+  }
+}
+
+@keyframes terminal-cursor {
+  from { 
+    opacity: 1; 
+  }
+  to { 
+    opacity: 0; 
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 40px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.matrix-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.matrix-char {
+  position: absolute;
+  font-family: var(--font-mono);
+  color: var(--gruvbox-green);
+  font-size: 14px;
+  animation: matrix 20s linear infinite;
+  opacity: 0.1;
+}
+
+.parallax-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.particle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: var(--gruvbox-orange);
+  border-radius: 50%;
+  pointer-events: none;
+}
