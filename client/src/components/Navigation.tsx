@@ -47,7 +47,7 @@ const Navigation = () => {
   };
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 p-4 transition-all duration-300 ${
+    <nav className={`fixed top-0 left-0 right-0 z-50 p-2 transition-all duration-300 ${
       isScrolled ? 'backdrop-blur-md bg-gruvbox-dark/80' : ''
     }`}>
       <div className="terminal-window max-w-7xl mx-auto overflow-hidden">

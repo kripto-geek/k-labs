@@ -1,0 +1,994 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K Labs - Terminal Development Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'gruvbox-bg': '#282828',
+                        'gruvbox-bg-soft': '#32302f',
+                        'gruvbox-bg-hard': '#1d2021',
+                        'gruvbox-fg': '#ebdbb2',
+                        'gruvbox-fg-dim': '#a89984',
+                        'gruvbox-orange': '#fe8019',
+                        'gruvbox-yellow': '#fabd2f',
+                        'gruvbox-green': '#b8bb26',
+                        'gruvbox-red': '#fb4934',
+                        'gruvbox-purple': '#d3869b',
+                        'gruvbox-blue': '#83a598'
+                    },
+                    fontFamily: {
+                        'mono': ['JetBrains Mono', 'monospace'],
+                        'sans': ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    animation: {
+                        'flame': 'flame 2s ease-in-out infinite alternate',
+                        'flicker': 'flicker 0.15s infinite linear alternate',
+                        'typewriter': 'typewriter 3s steps(30) 1s 1 normal both',
+                        'blink': 'blink 1s step-end infinite',
+                        'glitch': 'glitch 2s infinite'
+                    },
+                    keyframes: {
+                        flame: {
+                            '0%': { transform: 'rotate(-1deg) scale(1)', filter: 'hue-rotate(0deg)' },
+                            '100%': { transform: 'rotate(1deg) scale(1.05)', filter: 'hue-rotate(10deg)' }
+                        },
+                        flicker: {
+                            '0%': { opacity: '1' },
+                            '100%': { opacity: '0.8' }
+                        },
+                        typewriter: {
+                            'from': { width: '0' },
+                            'to': { width: '100%' }
+                        },
+                        blink: {
+                            '0%, 50%': { opacity: '1' },
+                            '51%, 100%': { opacity: '0' }
+                        },
+                        glitch: {
+                            '0%': { transform: 'translate(0)' },
+                            '20%': { transform: 'translate(-2px, 2px)' },
+                            '40%': { transform: 'translate(-2px, -2px)' },
+                            '60%': { transform: 'translate(2px, 2px)' },
+                            '80%': { transform: 'translate(2px, -2px)' },
+                            '100%': { transform: 'translate(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .terminal-glow {
+            box-shadow: 0 0 20px rgba(254, 128, 25, 0.3), inset 0 0 20px rgba(254, 128, 25, 0.1);
+        }
+        .ascii-art {
+            white-space: pre;
+            line-height: 1;
+            font-size: 0.8rem;
+        }
+        .flame-text {
+            background: linear-gradient(45deg, #fe8019, #fabd2f, #fe8019);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: flame-gradient 2s ease-in-out infinite alternate;
+        }
+        @keyframes flame-gradient {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+        .terminal-cursor::after {
+            content: '_';
+            animation: blink 1s step-end infinite;
+            color: #fe8019;
+        }
+        .code-rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .matrix-char {
+            position: absolute;
+            color: #b8bb26;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            animation: matrix-fall linear infinite;
+        }
+        @keyframes matrix-fall {
+            0% { transform: translateY(-100vh); opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+        .glitch-text {
+            position: relative;
+        }
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .glitch-text::before {
+            animation: glitch-1 2s infinite;
+            color: #fb4934;
+            z-index: -1;
+        }
+        .glitch-text::after {
+            animation: glitch-2 2s infinite;
+            color: #83a598;
+            z-index: -2;
+        }
+        @keyframes glitch-1 {
+            0%, 14%, 15%, 49%, 50%, 99%, 100% { transform: translate(0); }
+            15%, 49% { transform: translate(-2px, -2px); }
+        }
+        @keyframes glitch-2 {
+            0%, 20%, 21%, 62%, 63%, 99%, 100% { transform: translate(0); }
+            21%, 62% { transform: translate(2px, 2px); }
+        }
+    </style>
+</head>
+<body class="bg-gruvbox-bg text-gruvbox-fg font-mono overflow-x-hidden">
+    <!-- Code Rain Background -->
+    <div class="code-rain" id="codeRain"></div>
+
+    <!-- @COMPONENT: Navigation [terminal-style header with ASCII logo] -->
+    <nav class="relative z-10 border-b border-gruvbox-orange/30 bg-gruvbox-bg/90 backdrop-blur-sm">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <!-- ASCII Logo -->
+                <div class="flex items-center space-x-4">
+                    <div class="ascii-art text-gruvbox-orange text-xs animate-flicker">
+╦╔═  ╦  ╔═╗╔╗ ╔═╗
+╠╩╗  ║  ╠═╣╠╩╗╚═╗
+╩ ╩  ╩═╝╩ ╩╚═╝╚═╝
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gruvbox-fg">K LABS</h1>
+                        <p class="text-xs text-gruvbox-fg-dim">~/dev/terminal-studio</p>
+                    </div>
+                </div>
+
+                <!-- Terminal Navigation -->
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="#about" class="text-gruvbox-fg hover:text-gruvbox-orange transition-colors duration-300 hover:animate-flame">$ about</a>
+                    <a href="#services" class="text-gruvbox-fg hover:text-gruvbox-orange transition-colors duration-300 hover:animate-flame">$ services</a>
+                    <a href="#portfolio" class="text-gruvbox-fg hover:text-gruvbox-orange transition-colors duration-300 hover:animate-flame">$ portfolio</a>
+                    <a href="#team" class="text-gruvbox-fg hover:text-gruvbox-orange transition-colors duration-300 hover:animate-flame">$ team</a>
+                    <a href="#contact" class="text-gruvbox-fg hover:text-gruvbox-orange transition-colors duration-300 hover:animate-flame">$ contact</a>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <button class="md:hidden text-gruvbox-orange hover:text-gruvbox-yellow">
+                    <span class="ascii-art text-sm">
+≡≡≡
+                    </span>
+                </button>
+            </div>
+        </div>
+    </nav>
+    <!-- @END_COMPONENT: Navigation -->
+
+    <!-- @COMPONENT: Hero [main terminal interface with skull ASCII art] -->
+    <section class="relative min-h-screen flex items-center justify-center px-4">
+        <div class="container mx-auto text-center">
+            <!-- Large Skull ASCII Art -->
+            <div class="mb-8">
+                <div class="ascii-art text-gruvbox-orange text-xs md:text-sm lg:text-base animate-flicker inline-block">
+                      _______________
+                    /               \
+                   /    ___     ___  \
+                  |    /   \   /   \  |
+                  |   | (o) | | (o) | |
+                   \   \___/   \___/  /
+                    \     _____     /
+                     |   \     /   |
+                     |    \___/    |
+                      \   _____   /
+                       | |     | |
+                       | |  K  | |
+                       | |_____|_|
+                        \_______/
+                </div>
+                <div class="mt-4 text-2xl md:text-4xl lg:text-6xl font-bold">
+                    <span class="glitch-text text-gruvbox-fg" data-text="K LABS">K LABS</span>
+                </div>
+                <div class="text-lg md:text-xl text-gruvbox-orange flame-text mt-2">
+                    terminal@development.studio
+                </div>
+            </div>
+
+            <!-- Terminal Interface -->
+            <div class="max-w-4xl mx-auto terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6">
+                <div class="flex items-center mb-4 text-sm">
+                    <div class="flex space-x-2 mr-4">
+                        <div class="w-3 h-3 bg-gruvbox-red rounded-full"></div>
+                        <div class="w-3 h-3 bg-gruvbox-yellow rounded-full"></div>
+                        <div class="w-3 h-3 bg-gruvbox-green rounded-full"></div>
+                    </div>
+                    <span class="text-gruvbox-fg-dim">klabs@terminal:~$</span>
+                </div>
+                
+                <div class="text-left space-y-2 text-sm md:text-base">
+                    <div class="text-gruvbox-green">
+                        <span class="text-gruvbox-fg-dim">$</span> whoami
+                    </div>
+                    <div class="text-gruvbox-fg ml-4">
+                        elite_developers_collective
+                    </div>
+                    
+                    <div class="text-gruvbox-green mt-4">
+                        <span class="text-gruvbox-fg-dim">$</span> cat mission.txt
+                    </div>
+                    <div class="text-gruvbox-fg ml-4">
+                        We forge digital experiences in the fires of innovation.<br>
+                        Code. Design. Deploy. Dominate.
+                    </div>
+                    
+                    <div class="text-gruvbox-green mt-4">
+                        <span class="text-gruvbox-fg-dim">$</span> ls services/
+                    </div>
+                    <div class="text-gruvbox-blue ml-4">
+                        web-development/  ui-ux-design/  consulting/  devops/
+                    </div>
+                    
+                    <div class="text-gruvbox-green mt-4 terminal-cursor">
+                        <span class="text-gruvbox-fg-dim">$</span> 
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTA Buttons -->
+            <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
+                <button class="bg-gruvbox-orange hover:bg-gruvbox-yellow text-gruvbox-bg px-8 py-3 rounded-lg font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg">
+                    ./start_project.sh
+                </button>
+                <button class="border border-gruvbox-orange text-gruvbox-orange hover:bg-gruvbox-orange hover:text-gruvbox-bg px-8 py-3 rounded-lg font-semibold transition-all duration-300">
+                    man klabs
+                </button>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Hero -->
+
+    <!-- @COMPONENT: About [terminal-style about section] -->
+    <section id="about" class="py-20 px-4 bg-gruvbox-bg-soft">
+        <div class="container mx-auto max-w-6xl">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-gruvbox-fg mb-4">
+                    <span class="text-gruvbox-orange">#</span> About Us
+                </h2>
+                <div class="ascii-art text-gruvbox-orange text-xs mx-auto">
+                  ░▒▓████████▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓████████▓▒░
+                  ░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░      
+                  ░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░      
+                  ░▒▓███████▓▒░░▒▓███████▓▒░░▒▓███████▓▒░
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <!-- Code Editor Mockup -->
+                <div class="terminal-glow bg-gruvbox-bg border border-gruvbox-orange/50 rounded-lg overflow-hidden">
+                    <div class="bg-gruvbox-bg-hard px-4 py-2 flex items-center text-sm">
+                        <div class="flex space-x-2 mr-4">
+                            <div class="w-3 h-3 bg-gruvbox-red rounded-full"></div>
+                            <div class="w-3 h-3 bg-gruvbox-yellow rounded-full"></div>
+                            <div class="w-3 h-3 bg-gruvbox-green rounded-full"></div>
+                        </div>
+                        <span class="text-gruvbox-fg-dim">about.js</span>
+                    </div>
+                    <div class="p-4 text-sm">
+                        <div class="space-y-1">
+                            <div><span class="text-gruvbox-purple">const</span> <span class="text-gruvbox-blue">klabs</span> <span class="text-gruvbox-fg">=</span> <span class="text-gruvbox-yellow">{</span></div>
+                            <div class="ml-4"><span class="text-gruvbox-green">founded</span><span class="text-gruvbox-fg">:</span> <span class="text-gruvbox-orange">'2020'</span><span class="text-gruvbox-fg">,</span></div>
+                            <div class="ml-4"><span class="text-gruvbox-green">mission</span><span class="text-gruvbox-fg">:</span> <span class="text-gruvbox-orange">'revolutionize_web_dev'</span><span class="text-gruvbox-fg">,</span></div>
+                            <div class="ml-4"><span class="text-gruvbox-green">specialties</span><span class="text-gruvbox-fg">:</span> <span class="text-gruvbox-yellow">[</span></div>
+                            <div class="ml-8"><span class="text-gruvbox-orange">'fullstack_development'</span><span class="text-gruvbox-fg">,</span></div>
+                            <div class="ml-8"><span class="text-gruvbox-orange">'ui_ux_design'</span><span class="text-gruvbox-fg">,</span></div>
+                            <div class="ml-8"><span class="text-gruvbox-orange">'devops_automation'</span><span class="text-gruvbox-fg">,</span></div>
+                            <div class="ml-8"><span class="text-gruvbox-orange">'performance_optimization'</span></div>
+                            <div class="ml-4"><span class="text-gruvbox-yellow">]</span><span class="text-gruvbox-fg">,</span></div>
+                            <div class="ml-4"><span class="text-gruvbox-green">philosophy</span><span class="text-gruvbox-fg">:</span> <span class="text-gruvbox-orange">'code_with_passion'</span></div>
+                            <div><span class="text-gruvbox-yellow">}</span><span class="text-gruvbox-fg">;</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- About Content -->
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-bold text-gruvbox-orange flame-text">We Are Digital Alchemists</h3>
+                    <p class="text-gruvbox-fg leading-relaxed">
+                        Born from the intersection of creativity and technology, K Labs transforms raw ideas into powerful digital experiences. We don't just write code—we craft digital destinies.
+                    </p>
+                    <p class="text-gruvbox-fg leading-relaxed">
+                        Our team of elite developers, designers, and strategists work in perfect harmony to deliver solutions that don't just meet expectations—they shatter them.
+                    </p>
+                    
+                    <!-- Stats -->
+                    <div class="grid grid-cols-2 gap-4 mt-8">
+                        <div class="text-center p-4 border border-gruvbox-orange/30 rounded-lg">
+                            <div class="text-2xl font-bold text-gruvbox-orange">150+</div>
+                            <div class="text-sm text-gruvbox-fg-dim">Projects Deployed</div>
+                        </div>
+                        <div class="text-center p-4 border border-gruvbox-orange/30 rounded-lg">
+                            <div class="text-2xl font-bold text-gruvbox-orange">98%</div>
+                            <div class="text-sm text-gruvbox-fg-dim">Client Satisfaction</div>
+                        </div>
+                        <div class="text-center p-4 border border-gruvbox-orange/30 rounded-lg">
+                            <div class="text-2xl font-bold text-gruvbox-orange">24/7</div>
+                            <div class="text-sm text-gruvbox-fg-dim">Support Available</div>
+                        </div>
+                        <div class="text-center p-4 border border-gruvbox-orange/30 rounded-lg">
+                            <div class="text-2xl font-bold text-gruvbox-orange">5</div>
+                            <div class="text-sm text-gruvbox-fg-dim">Years Experience</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: About -->
+
+    <!-- @COMPONENT: Services [terminal command-style services grid] -->
+    <section id="services" class="py-20 px-4">
+        <div class="container mx-auto max-w-6xl">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-gruvbox-fg mb-4">
+                    <span class="text-gruvbox-orange">$</span> ./list_services.sh
+                </h2>
+                <p class="text-gruvbox-fg-dim">Our arsenal of digital weapons</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Web Development -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 h-full transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 group-hover:animate-flame">
+    ╔══════════════╗
+    ║ ░░░░░░░░░░░░ ║
+    ║ ░╔═══╗░╔══╗░ ║
+    ║ ░║███║░║██║░ ║
+    ║ ░╚═══╝░╚══╝░ ║
+    ║ ░░░░░░░░░░░░ ║
+    ╚══════════════╝
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">Web Development</h3>
+                        <p class="text-gruvbox-fg-dim mb-4">Full-stack applications built with modern frameworks and bleeding-edge technologies.</p>
+                        
+                        <div class="text-sm space-y-1">
+                            <div class="text-gruvbox-blue">→ React/Next.js</div>
+                            <div class="text-gruvbox-blue">→ Node.js/Python</div>
+                            <div class="text-gruvbox-blue">→ Database Architecture</div>
+                            <div class="text-gruvbox-blue">→ API Development</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- UI/UX Design -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 h-full transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 group-hover:animate-flame">
+    ╔═══════════════╗
+    ║  ▲ ▲ ▲ ▲ ▲   ║
+    ║ ┌─┐ ┌─┐ ┌─┐  ║
+    ║ │▒│ │▒│ │▒│  ║
+    ║ └─┘ └─┘ └─┘  ║
+    ║  ▼ ▼ ▼ ▼ ▼   ║
+    ╚═══════════════╝
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">UI/UX Design</h3>
+                        <p class="text-gruvbox-fg-dim mb-4">Interfaces that don't just look good—they feel intuitive and drive conversions.</p>
+                        
+                        <div class="text-sm space-y-1">
+                            <div class="text-gruvbox-blue">→ User Research</div>
+                            <div class="text-gruvbox-blue">→ Wireframing</div>
+                            <div class="text-gruvbox-blue">→ Prototyping</div>
+                            <div class="text-gruvbox-blue">→ Design Systems</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DevOps -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 h-full transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 group-hover:animate-flame">
+    ╔═══════════════╗
+    ║     ○─○─○     ║
+    ║     │ │ │     ║
+    ║   ┌─┴─┴─┴─┐   ║
+    ║   │ ▓▓▓▓▓ │   ║
+    ║   └───────┘   ║
+    ╚═══════════════╝
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">DevOps & Cloud</h3>
+                        <p class="text-gruvbox-fg-dim mb-4">Automated deployments, scalable infrastructure, and bulletproof monitoring.</p>
+                        
+                        <div class="text-sm space-y-1">
+                            <div class="text-gruvbox-blue">→ CI/CD Pipelines</div>
+                            <div class="text-gruvbox-blue">→ Cloud Architecture</div>
+                            <div class="text-gruvbox-blue">→ Container Orchestration</div>
+                            <div class="text-gruvbox-blue">→ Performance Monitoring</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Development -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 h-full transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 group-hover:animate-flame">
+    ╔═══════════════╗
+    ║  ┌─────────┐  ║
+    ║  │ ╔═════╗ │  ║
+    ║  │ ║ APP ║ │  ║
+    ║  │ ╚═════╝ │  ║
+    ║  └─────────┘  ║
+    ╚═══════════════╝
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">Mobile Apps</h3>
+                        <p class="text-gruvbox-fg-dim mb-4">Native and cross-platform mobile applications that users love to use.</p>
+                        
+                        <div class="text-sm space-y-1">
+                            <div class="text-gruvbox-blue">→ React Native</div>
+                            <div class="text-gruvbox-blue">→ iOS/Android Native</div>
+                            <div class="text-gruvbox-blue">→ Progressive Web Apps</div>
+                            <div class="text-gruvbox-blue">→ App Store Optimization</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Consulting -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 h-full transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 group-hover:animate-flame">
+    ╔═══════════════╗
+    ║   ◊ ◊ ◊ ◊ ◊   ║
+    ║  ╱─╲ ╱─╲ ╱─╲  ║
+    ║ ╱   ╲─╱   ╲─╱ ║
+    ║ ╲   ╱ ╲   ╱   ║
+    ║  ╲─╱   ╲─╱    ║
+    ╚═══════════════╝
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">Tech Consulting</h3>
+                        <p class="text-gruvbox-fg-dim mb-4">Strategic technology guidance to accelerate your business growth.</p>
+                        
+                        <div class="text-sm space-y-1">
+                            <div class="text-gruvbox-blue">→ Architecture Review</div>
+                            <div class="text-gruvbox-blue">→ Technology Stack</div>
+                            <div class="text-gruvbox-blue">→ Code Audits</div>
+                            <div class="text-gruvbox-blue">→ Team Training</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- E-commerce -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 h-full transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 group-hover:animate-flame">
+    ╔═══════════════╗
+    ║  ╔═══╗ ╔═══╗  ║
+    ║  ║ $ ║ ║ ¢ ║  ║
+    ║  ╚═══╝ ╚═══╝  ║
+    ║  ╔═══════════╗║
+    ║  ║ CHECKOUT  ║║
+    ╚══╚═══════════╝╝
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">E-commerce</h3>
+                        <p class="text-gruvbox-fg-dim mb-4">High-converting online stores that maximize revenue and user experience.</p>
+                        
+                        <div class="text-sm space-y-1">
+                            <div class="text-gruvbox-blue">→ Shopify/WooCommerce</div>
+                            <div class="text-gruvbox-blue">→ Custom Platforms</div>
+                            <div class="text-gruvbox-blue">→ Payment Integration</div>
+                            <div class="text-gruvbox-blue">→ Conversion Optimization</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Services -->
+
+    <!-- @COMPONENT: Portfolio [project showcase with terminal aesthetics] -->
+    <section id="portfolio" class="py-20 px-4 bg-gruvbox-bg-soft">
+        <div class="container mx-auto max-w-6xl">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-gruvbox-fg mb-4">
+                    <span class="text-gruvbox-orange">$</span> git log --portfolio
+                </h2>
+                <p class="text-gruvbox-fg-dim">Projects forged in the fires of innovation</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Project 1 -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg border border-gruvbox-orange/50 rounded-lg overflow-hidden transition-all duration-300 hover:border-gruvbox-orange hover:scale-105">
+                        <!-- Abstract fire elements for e-commerce project -->
+                        <img src="https://images.unsplash.com/photo-1516646085441-e1719f13aa3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=400" alt="E-commerce platform with abstract fire design elements" class="w-full h-48 object-cover" />
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xl font-bold text-gruvbox-fg">FireStore Pro</h3>
+                                <span class="text-xs text-gruvbox-orange bg-gruvbox-orange/20 px-2 py-1 rounded">E-COMMERCE</span>
+                            </div>
+                            <p class="text-gruvbox-fg-dim text-sm mb-4">High-performance e-commerce platform with advanced analytics and AI-powered recommendations.</p>
+                            <div class="flex flex-wrap gap-2 mb-4">
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">React</span>
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">Node.js</span>
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">MongoDB</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <a href="#" class="text-gruvbox-blue hover:text-gruvbox-orange transition-colors">→ Live Demo</a>
+                                <a href="#" class="text-gruvbox-blue hover:text-gruvbox-orange transition-colors">→ GitHub</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project 2 -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg border border-gruvbox-orange/50 rounded-lg overflow-hidden transition-all duration-300 hover:border-gruvbox-orange hover:scale-105">
+                        <!-- Futuristic tech interface -->
+                        <img src="https://pixabay.com/get/g35c9102778dbe9f1b9aac61359050267e15ec94e210f7d72451f4dd9cd8194e11cf87cb96ee6a5a351d2a64189792595a11d393994758878e54769dcff48c144_1280.jpg" alt="Futuristic tech dashboard interface with glowing blue elements" class="w-full h-48 object-cover" />
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xl font-bold text-gruvbox-fg">NeuralDash</h3>
+                                <span class="text-xs text-gruvbox-orange bg-gruvbox-orange/20 px-2 py-1 rounded">SAAS</span>
+                            </div>
+                            <p class="text-gruvbox-fg-dim text-sm mb-4">AI-powered analytics dashboard for real-time business intelligence and data visualization.</p>
+                            <div class="flex flex-wrap gap-2 mb-4">
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">Vue.js</span>
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">Python</span>
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">PostgreSQL</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <a href="#" class="text-gruvbox-blue hover:text-gruvbox-orange transition-colors">→ Live Demo</a>
+                                <a href="#" class="text-gruvbox-blue hover:text-gruvbox-orange transition-colors">→ Case Study</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project 3 -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg border border-gruvbox-orange/50 rounded-lg overflow-hidden transition-all duration-300 hover:border-gruvbox-orange hover:scale-105">
+                        <!-- Coding workspace with retro setup -->
+                        <img src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=400" alt="Retro coding workspace with multiple monitors and terminal interfaces" class="w-full h-48 object-cover" />
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xl font-bold text-gruvbox-fg">DevFlow IDE</h3>
+                                <span class="text-xs text-gruvbox-orange bg-gruvbox-orange/20 px-2 py-1 rounded">TOOL</span>
+                            </div>
+                            <p class="text-gruvbox-fg-dim text-sm mb-4">Revolutionary IDE with AI code completion and collaborative features for modern development teams.</p>
+                            <div class="flex flex-wrap gap-2 mb-4">
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">Electron</span>
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">TypeScript</span>
+                                <span class="text-xs bg-gruvbox-orange/20 text-gruvbox-orange px-2 py-1 rounded">Redis</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <a href="#" class="text-gruvbox-blue hover:text-gruvbox-orange transition-colors">→ Download</a>
+                                <a href="#" class="text-gruvbox-blue hover:text-gruvbox-orange transition-colors">→ Documentation</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-12">
+                <button class="bg-gruvbox-orange hover:bg-gruvbox-yellow text-gruvbox-bg px-8 py-3 rounded-lg font-semibold transition-all duration-300 hover:scale-105">
+                    View All Projects →
+                </button>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Portfolio -->
+
+    <!-- @COMPONENT: Team [terminal-style team profiles] -->
+    <section id="team" class="py-20 px-4">
+        <div class="container mx-auto max-w-6xl">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-gruvbox-fg mb-4">
+                    <span class="text-gruvbox-orange">$</span> ps aux | grep developers
+                </h2>
+                <p class="text-gruvbox-fg-dim">The minds behind the code</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Team Member 1 -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 text-center transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 mx-auto group-hover:animate-flame">
+      ┌─────────┐
+      │  ╔═══╗  │
+      │  ║ ◉ ║  │
+      │  ╚═══╝  │
+      │    ▼    │
+      │  ╔═══╗  │
+      │  ║███║  │
+      │  ╚═══╝  │
+      └─────────┘
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">Alex "0x41" Chen</h3>
+                        <p class="text-gruvbox-orange mb-2">Lead Full-Stack Developer</p>
+                        <p class="text-gruvbox-fg-dim text-sm mb-4">
+                            Architect of scalable systems and lover of clean code. Transforms coffee into applications.
+                        </p>
+                        <div class="flex justify-center space-x-4 text-sm">
+                            <span class="text-gruvbox-blue">React</span>
+                            <span class="text-gruvbox-blue">Node.js</span>
+                            <span class="text-gruvbox-blue">AWS</span>
+                        </div>
+                        <div class="mt-4 text-xs text-gruvbox-fg-dim">
+                            $ whoami → coffee_to_code_converter
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Team Member 2 -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 text-center transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 mx-auto group-hover:animate-flame">
+      ┌─────────┐
+      │  ╔═══╗  │
+      │  ║ ◉ ║  │
+      │  ╚═══╝  │
+      │    ▼    │
+      │  ╔═══╗  │
+      │  ║░░░║  │
+      │  ╚═══╝  │
+      └─────────┘
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">Sam "Pixel" Rodriguez</h3>
+                        <p class="text-gruvbox-orange mb-2">Senior UI/UX Designer</p>
+                        <p class="text-gruvbox-fg-dim text-sm mb-4">
+                            Pixel perfectionist who crafts experiences that users fall in love with.
+                        </p>
+                        <div class="flex justify-center space-x-4 text-sm">
+                            <span class="text-gruvbox-blue">Figma</span>
+                            <span class="text-gruvbox-blue">CSS</span>
+                            <span class="text-gruvbox-blue">Motion</span>
+                        </div>
+                        <div class="mt-4 text-xs text-gruvbox-fg-dim">
+                            $ whoami → ui_wizard
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Team Member 3 -->
+                <div class="group">
+                    <div class="terminal-glow bg-gruvbox-bg-hard border border-gruvbox-orange/50 rounded-lg p-6 text-center transition-all duration-300 hover:border-gruvbox-orange">
+                        <div class="ascii-art text-gruvbox-orange text-xs mb-4 mx-auto group-hover:animate-flame">
+      ┌─────────┐
+      │  ╔═══╗  │
+      │  ║ ◉ ║  │
+      │  ╚═══╝  │
+      │    ▼    │
+      │  ╔═══╗  │
+      │  ║▓▓▓║  │
+      │  ╚═══╝  │
+      └─────────┘
+                        </div>
+                        <h3 class="text-xl font-bold text-gruvbox-fg mb-2">Jordan "Stack" Kim</h3>
+                        <p class="text-gruvbox-orange mb-2">DevOps Engineer</p>
+                        <p class="text-gruvbox-fg-dim text-sm mb-4">
+                            Infrastructure maestro who makes deployments feel like magic.
+                        </p>
+                        <div class="flex justify-center space-x-4 text-sm">
+                            <span class="text-gruvbox-blue">Docker</span>
+                            <span class="text-gruvbox-blue">K8s</span>
+                            <span class="text-gruvbox-blue">CI/CD</span>
+                        </div>
+                        <div class="mt-4 text-xs text-gruvbox-fg-dim">
+                            $ whoami → infrastructure_ninja
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Team -->
+
+    <!-- @COMPONENT: Contact [terminal-style contact form] -->
+    <section id="contact" class="py-20 px-4 bg-gruvbox-bg-soft">
+        <div class="container mx-auto max-w-4xl">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-gruvbox-fg mb-4">
+                    <span class="text-gruvbox-orange">$</span> ./init_collaboration.sh
+                </h2>
+                <p class="text-gruvbox-fg-dim">Ready to forge something legendary?</p>
+            </div>
+
+            <div class="terminal-glow bg-gruvbox-bg border border-gruvbox-orange/50 rounded-lg p-8">
+                <!-- Terminal Header -->
+                <div class="flex items-center mb-6 text-sm">
+                    <div class="flex space-x-2 mr-4">
+                        <div class="w-3 h-3 bg-gruvbox-red rounded-full"></div>
+                        <div class="w-3 h-3 bg-gruvbox-yellow rounded-full"></div>
+                        <div class="w-3 h-3 bg-gruvbox-green rounded-full"></div>
+                    </div>
+                    <span class="text-gruvbox-fg-dim">contact@klabs.dev:~$</span>
+                </div>
+
+                <!-- Terminal Form -->
+                <form class="space-y-6">
+                    <!-- Name Field -->
+                    <div>
+                        <label class="block text-gruvbox-green text-sm mb-2">
+                            <span class="text-gruvbox-fg-dim">$</span> echo "Enter your name:"
+                        </label>
+                        <input 
+                            type="text" 
+                            class="w-full bg-gruvbox-bg-hard border border-gruvbox-orange/30 rounded px-4 py-3 text-gruvbox-fg focus:border-gruvbox-orange focus:outline-none transition-colors" 
+                            placeholder="John Doe"
+                            data-mock="true"
+                        />
+                    </div>
+
+                    <!-- Email Field -->
+                    <div>
+                        <label class="block text-gruvbox-green text-sm mb-2">
+                            <span class="text-gruvbox-fg-dim">$</span> echo "Enter your email:"
+                        </label>
+                        <input 
+                            type="email" 
+                            class="w-full bg-gruvbox-bg-hard border border-gruvbox-orange/30 rounded px-4 py-3 text-gruvbox-fg focus:border-gruvbox-orange focus:outline-none transition-colors" 
+                            placeholder="john@company.com"
+                            data-mock="true"
+                        />
+                    </div>
+
+                    <!-- Project Type -->
+                    <div>
+                        <label class="block text-gruvbox-green text-sm mb-2">
+                            <span class="text-gruvbox-fg-dim">$</span> select project_type:
+                        </label>
+                        <select class="w-full bg-gruvbox-bg-hard border border-gruvbox-orange/30 rounded px-4 py-3 text-gruvbox-fg focus:border-gruvbox-orange focus:outline-none transition-colors" data-mock="true">
+                            <option>Web Development</option>
+                            <option>Mobile App</option>
+                            <option>UI/UX Design</option>
+                            <option>DevOps & Cloud</option>
+                            <option>Consulting</option>
+                            <option>E-commerce</option>
+                        </select>
+                    </div>
+
+                    <!-- Budget Range -->
+                    <div>
+                        <label class="block text-gruvbox-green text-sm mb-2">
+                            <span class="text-gruvbox-fg-dim">$</span> echo "Budget range:"
+                        </label>
+                        <select class="w-full bg-gruvbox-bg-hard border border-gruvbox-orange/30 rounded px-4 py-3 text-gruvbox-fg focus:border-gruvbox-orange focus:outline-none transition-colors" data-mock="true">
+                            <option>$5K - $15K</option>
+                            <option>$15K - $30K</option>
+                            <option>$30K - $50K</option>
+                            <option>$50K - $100K</option>
+                            <option>$100K+</option>
+                        </select>
+                    </div>
+
+                    <!-- Message -->
+                    <div>
+                        <label class="block text-gruvbox-green text-sm mb-2">
+                            <span class="text-gruvbox-fg-dim">$</span> cat project_details.txt
+                        </label>
+                        <textarea 
+                            rows="5" 
+                            class="w-full bg-gruvbox-bg-hard border border-gruvbox-orange/30 rounded px-4 py-3 text-gruvbox-fg focus:border-gruvbox-orange focus:outline-none transition-colors resize-none" 
+                            placeholder="Tell us about your project vision, goals, and requirements..."
+                            data-mock="true"
+                        ></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-4">
+                        <button 
+                            type="submit" 
+                            class="w-full bg-gruvbox-orange hover:bg-gruvbox-yellow text-gruvbox-bg px-8 py-4 rounded-lg font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg"
+                            data-event="click:handleSubmit"
+                        >
+                            <span class="text-gruvbox-fg-dim">$</span> ./send_message.sh --execute
+                        </button>
+                    </div>
+
+                    <!-- Output -->
+                    <div class="mt-6 p-4 bg-gruvbox-bg-hard rounded border border-gruvbox-green/30">
+                        <div class="text-gruvbox-green text-sm">
+                            <span class="text-gruvbox-fg-dim">$</span> connection_status
+                        </div>
+                        <div class="text-gruvbox-fg-dim text-sm mt-1">
+                            ✓ Secure connection established<br>
+                            ✓ Message encryption enabled<br>
+                            ✓ Ready to transmit your vision
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Contact Info -->
+            <div class="grid md:grid-cols-3 gap-6 mt-12">
+                <div class="text-center p-6 border border-gruvbox-orange/30 rounded-lg">
+                    <div class="ascii-art text-gruvbox-orange text-xs mb-2">
+@
+                    </div>
+                    <h3 class="text-gruvbox-fg font-semibold mb-1">Email</h3>
+                    <p class="text-gruvbox-fg-dim text-sm">hello@klabs.dev</p>
+                </div>
+                <div class="text-center p-6 border border-gruvbox-orange/30 rounded-lg">
+                    <div class="ascii-art text-gruvbox-orange text-xs mb-2">
+#
+                    </div>
+                    <h3 class="text-gruvbox-fg font-semibold mb-1">Discord</h3>
+                    <p class="text-gruvbox-fg-dim text-sm">KLabs#1337</p>
+                </div>
+                <div class="text-center p-6 border border-gruvbox-orange/30 rounded-lg">
+                    <div class="ascii-art text-gruvbox-orange text-xs mb-2">
+⚡
+                    </div>
+                    <h3 class="text-gruvbox-fg font-semibold mb-1">Response Time</h3>
+                    <p class="text-gruvbox-fg-dim text-sm">< 24 hours</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: Contact -->
+
+    <!-- @COMPONENT: Footer [terminal-style footer] -->
+    <footer class="border-t border-gruvbox-orange/30 bg-gruvbox-bg-hard py-12 px-4">
+        <div class="container mx-auto max-w-6xl">
+            <div class="text-center mb-8">
+                <div class="ascii-art text-gruvbox-orange text-xs mb-4">
+╦╔═  ╦  ╔═╗╔╗ ╔═╗  ┌┬┐┌─┐┬─┐┌┬┐┬┌┐┌┌─┐┬    ┌─┐┌┬┐┬ ┬┌┬┐┬┌─┐
+╠╩╗  ║  ╠═╣╠╩╗╚═╗   │ ├┤ ├┬┘│││││││├─┤│    └─┐ │ │ │ ││││ │
+╩ ╩  ╩═╝╩ ╩╚═╝╚═╝   ┴ └─┘┴└─┴ ┴┴┘└┘┴ ┴┴─┘  └─┘ ┴ └─┘─┴┘┴└─┘
+                </div>
+                <p class="text-gruvbox-fg-dim">
+                    Forging digital destinies since 2020
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <h4 class="text-gruvbox-orange font-semibold mb-4">Services</h4>
+                    <ul class="space-y-2 text-sm text-gruvbox-fg-dim">
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Web Development</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">UI/UX Design</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Mobile Apps</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">DevOps</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-gruvbox-orange font-semibold mb-4">Company</h4>
+                    <ul class="space-y-2 text-sm text-gruvbox-fg-dim">
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">About Us</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Our Team</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Careers</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Blog</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-gruvbox-orange font-semibold mb-4">Resources</h4>
+                    <ul class="space-y-2 text-sm text-gruvbox-fg-dim">
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Documentation</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Case Studies</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Open Source</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">API</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-gruvbox-orange font-semibold mb-4">Connect</h4>
+                    <ul class="space-y-2 text-sm text-gruvbox-fg-dim">
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">GitHub</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">LinkedIn</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Twitter</a></li>
+                        <li><a href="#" class="hover:text-gruvbox-orange transition-colors">Discord</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gruvbox-orange/30 pt-8 text-center">
+                <p class="text-gruvbox-fg-dim text-sm">
+                    <span class="text-gruvbox-fg-dim">$</span> echo "© 2024 K Labs Terminal Studio. All rights reserved."
+                </p>
+                <p class="text-gruvbox-fg-dim text-xs mt-2">
+                    Built with 🔥 and lots of coffee by the K Labs team
+                </p>
+            </div>
+        </div>
+    </footer>
+    <!-- @END_COMPONENT: Footer -->
+
+    <script>
+        (function() {
+            // Matrix Rain Effect
+            function createMatrixRain() {
+                const codeRain = document.getElementById('codeRain');
+                const characters = '01 }{[]()<>+-*=!@#$%^&|\\~`';
+                
+                function createRainDrop() {
+                    const char = document.createElement('div');
+                    char.className = 'matrix-char';
+                    char.textContent = characters[Math.floor(Math.random() * characters.length)];
+                    char.style.left = Math.random() * 100 + '%';
+                    char.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    char.style.opacity = Math.random() * 0.5 + 0.3;
+                    
+                    codeRain.appendChild(char);
+                    
+                    setTimeout(() => {
+                        if (char.parentNode) {
+                            char.parentNode.removeChild(char);
+                        }
+                    }, 5000);
+                }
+                
+                // Create rain drops periodically
+                setInterval(createRainDrop, 200);
+            }
+
+            // Smooth scrolling for navigation links
+            function initSmoothScrolling() {
+                document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                    anchor.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        const target = document.querySelector(this.getAttribute('href'));
+                        if (target) {
+                            target.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start'
+                            });
+                        }
+                    });
+                });
+            }
+
+            // Typewriter effect for terminal
+            function initTypewriterEffect() {
+                const elements = document.querySelectorAll('.terminal-cursor');
+                elements.forEach(el => {
+                    // TODO: Implement typewriter effect for terminal commands
+                });
+            }
+
+            // Flame animation on scroll
+            function initScrollAnimations() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('animate-fade-in');
+                        }
+                    });
+                }, { threshold: 0.1 });
+
+                document.querySelectorAll('.ascii-art').forEach(el => {
+                    observer.observe(el);
+                });
+            }
+
+            // Initialize all effects
+            document.addEventListener('DOMContentLoaded', function() {
+                createMatrixRain();
+                initSmoothScrolling();
+                initTypewriterEffect();
+                initScrollAnimations();
+            });
+
+            // TODO: Implement business logic for form submission
+            // TODO: Add API integration for contact form
+            // TODO: Implement state management for interactive elements
+        })();
+    </script>
+</body>
+</html>

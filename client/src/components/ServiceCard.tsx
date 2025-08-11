@@ -1,4 +1,5 @@
 import { Code, Palette, Brush, Fingerprint, Play, Lightbulb, Terminal, Zap } from 'lucide-react';
+import { useLocation } from 'wouter';
 
 interface ServiceCardProps {
   icon: 'code' | 'palette' | 'brush' | 'fingerprint' | 'play' | 'lightbulb' | 'terminal' | 'zap';
@@ -19,6 +20,8 @@ const ServiceCard = ({
   price,
   featured = false
 }: ServiceCardProps) => {
+  const [, setLocation] = useLocation();
+
   const icons = {
     code: Code,
     palette: Palette,
@@ -31,6 +34,10 @@ const ServiceCard = ({
   };
 
   const IconComponent = icons[icon];
+
+  const handleBuyClick = () => {
+    setLocation(`/checkout?service=${encodeURIComponent(title)}&price=${encodeURIComponent(price || 'N/A')}`);
+  };
 
   return (
     <div className={`terminal-window card-3d group relative overflow-hidden ${
@@ -82,9 +89,12 @@ const ServiceCard = ({
         </div>
         
         <div className="mt-6 pt-4 border-t border-gruvbox-gray">
-          <button className="w-full bg-gruvbox-gray hover:bg-gruvbox-orange text-gruvbox-cream hover:text-gruvbox-dark py-2 px-4 rounded font-mono text-sm transition-all duration-300 hover:scale-105">
+          <div 
+            onClick={handleBuyClick}
+            className="w-full bg-gruvbox-gray hover:bg-gruvbox-orange text-gruvbox-cream hover:text-gruvbox-dark py-2 px-4 rounded font-mono text-sm transition-all duration-300 hover:scale-105 text-center cursor-pointer"
+          >
             Execute Command
-          </button>
+          </div>
         </div>
       </div>
       

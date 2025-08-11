@@ -149,6 +149,13 @@ const Home = () => {
     }
   ];
 
+  const handleScrollTo = (id: string) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gruvbox-dark text-gruvbox-cream overflow-x-hidden">
       <GeometricBackground />
@@ -177,7 +184,7 @@ const Home = () => {
           <img 
             src={wallpaperPath}
             alt="Gruvbox skull wallpaper inspiration"
-            className="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-overlay"
+            className="absolute inset-0 w-full h-full object-cover opacity-50"
           />
         </div>
         
@@ -219,10 +226,17 @@ const Home = () => {
               </TerminalWindow>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button className="bg-gruvbox-orange hover:bg-gruvbox-orange-dark text-gruvbox-dark font-semibold transform hover:scale-105 transition-all">
+                <Button 
+                  className="bg-gruvbox-orange hover:bg-gruvbox-orange-dark text-gruvbox-dark font-semibold transform hover:scale-105 transition-all"
+                  onClick={() => handleScrollTo('contact')}
+                >
                   ./start_project.exe
                 </Button>
-                <Button variant="outline" className="border-gruvbox-orange text-gruvbox-orange hover:bg-gruvbox-orange hover:text-gruvbox-dark font-semibold">
+                <Button 
+                  variant="outline" 
+                  className="border-gruvbox-orange text-gruvbox-orange hover:bg-gruvbox-orange hover:text-gruvbox-dark font-semibold"
+                  onClick={() => handleScrollTo('portfolio')}
+                >
                   ./view_portfolio.sh
                 </Button>
               </div>
@@ -243,7 +257,7 @@ const Home = () => {
       </section>
 
       {/* Services Section */}
-      <section id="services" className="py-24 px-4 relative">
+      <section id="services" className="py-24 px-4 relative scroll-mt-24">
         <div className="max-w-7xl mx-auto">
           <SectionHeader 
             title="SERVICES"
@@ -263,7 +277,7 @@ const Home = () => {
       </section>
 
       {/* About Section */}
-      <section id="about" className="py-24 px-4 bg-gruvbox-bg relative">
+      <section id="about" className="py-24 px-4 bg-gruvbox-bg relative scroll-mt-24">
         <div className="max-w-7xl mx-auto">
           <SectionHeader 
             title="ABOUT"
@@ -337,7 +351,7 @@ const Home = () => {
       </section>
 
       {/* Portfolio Showcase */}
-      <section id="portfolio" className="py-24 px-4">
+      <section id="portfolio" className="py-24 px-4 scroll-mt-24">
         <div className="max-w-7xl mx-auto">
           <SectionHeader 
             title="PORTFOLIO"
@@ -399,7 +413,7 @@ const Home = () => {
       </section>
 
       {/* Contact Terminal */}
-      <section id="contact" className="py-24 px-4 bg-gruvbox-bg">
+      <section id="contact" className="py-24 px-4 bg-gruvbox-bg scroll-mt-24">
         <div className="max-w-4xl mx-auto">
           <ContactTerminal />
         </div>

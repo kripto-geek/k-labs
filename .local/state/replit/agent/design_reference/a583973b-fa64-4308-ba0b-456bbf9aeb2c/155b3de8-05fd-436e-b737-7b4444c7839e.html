@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SKULLCODE - Creative Digital Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'gruvbox-dark': '#1d2021',
+                        'gruvbox-bg': '#282828',
+                        'gruvbox-gray': '#3c3836',
+                        'gruvbox-orange': '#fe8019',
+                        'gruvbox-orange-dark': '#d65d0e',
+                        'gruvbox-green': '#689d6a',
+                        'gruvbox-green-light': '#8ec07c',
+                        'gruvbox-cream': '#ebdbb2',
+                        'gruvbox-beige': '#a89984'
+                    },
+                    fontFamily: {
+                        'mono': ['JetBrains Mono', 'monospace'],
+                        'sans': ['Inter', 'sans-serif']
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'glitch': 'glitch 2s linear infinite',
+                        'matrix': 'matrix 20s linear infinite',
+                        'morph': 'morph 8s ease-in-out infinite',
+                        'terminal-cursor': 'terminal-cursor 1s ease-in-out infinite alternate'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            33% { transform: translateY(-10px) rotate(1deg); }
+            66% { transform: translateY(-5px) rotate(-1deg); }
+        }
+        
+        @keyframes glitch {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-2px); }
+            40% { transform: translateX(-2px); }
+            60% { transform: translateX(2px); }
+            80% { transform: translateX(2px); }
+        }
+        
+        @keyframes matrix {
+            0% { transform: translateY(-100vh); }
+            100% { transform: translateY(100vh); }
+        }
+        
+        @keyframes morph {
+            0%, 100% { 
+                clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+            }
+            25% { 
+                clip-path: polygon(0% 0%, 90% 10%, 100% 100%, 10% 90%);
+            }
+            50% { 
+                clip-path: polygon(10% 0%, 100% 10%, 90% 100%, 0% 90%);
+            }
+            75% { 
+                clip-path: polygon(0% 10%, 100% 0%, 100% 90%, 0% 100%);
+            }
+        }
+        
+        @keyframes terminal-cursor {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .matrix-char {
+            position: absolute;
+            font-family: 'JetBrains Mono', monospace;
+            color: #689d6a;
+            font-size: 14px;
+            animation: matrix 20s linear infinite;
+            opacity: 0.1;
+        }
+        
+        .hexagon {
+            width: 60px;
+            height: 34.64px;
+            background: #fe8019;
+            position: relative;
+            margin: 17.32px 0;
+        }
+        
+        .hexagon:before,
+        .hexagon:after {
+            content: "";
+            position: absolute;
+            width: 0;
+            border-left: 30px solid transparent;
+            border-right: 30px solid transparent;
+        }
+        
+        .hexagon:before {
+            bottom: 100%;
+            border-bottom: 17.32px solid #fe8019;
+        }
+        
+        .hexagon:after {
+            top: 100%;
+            border-top: 17.32px solid #fe8019;
+        }
+        
+        .terminal-window {
+            background: linear-gradient(145deg, #1d2021, #282828);
+            border: 1px solid #3c3836;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+        
+        .ascii-skull {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            line-height: 1;
+            color: #fe8019;
+            white-space: pre;
+            text-shadow: 0 0 10px rgba(254, 128, 25, 0.5);
+        }
+        
+        .glitch-text {
+            position: relative;
+        }
+        
+        .glitch-text:before,
+        .glitch-text:after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .glitch-text:before {
+            animation: glitch 2s linear infinite;
+            color: #fe8019;
+            z-index: -1;
+        }
+        
+        .glitch-text:after {
+            animation: glitch 2s linear infinite reverse;
+            color: #689d6a;
+            z-index: -2;
+        }
+        
+        .parallax-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+        
+        .card-3d:hover {
+            transform: rotateY(10deg) rotateX(10deg) translateZ(20px);
+        }
+        
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #fe8019;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-gruvbox-dark text-gruvbox-cream overflow-x-hidden">
+    <!-- Matrix Background -->
+    <div class="matrix-bg" id="matrixBg"></div>
+
+    <!-- Floating Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 p-4">
+        <div class="terminal-window p-4 max-w-6xl mx-auto">
+            <div class="flex items-center justify-between">
+                <!-- ASCII Skull Logo -->
+                <div class="ascii-skull text-xs" id="asciiSkull">
+     ☠️
+    /||\
+   / || \
+  /_____\
+                </div>
+                
+                <!-- Terminal Navigation -->
+                <div class="flex items-center space-x-6 font-mono text-sm">
+                    <span class="text-gruvbox-green">user@skullcode:~$</span>
+                    <button class="text-gruvbox-cream hover:text-gruvbox-orange transition-colors">./home</button>
+                    <button class="text-gruvbox-cream hover:text-gruvbox-orange transition-colors">./work</button>
+                    <button class="text-gruvbox-cream hover:text-gruvbox-orange transition-colors">./about</button>
+                    <button class="text-gruvbox-cream hover:text-gruvbox-orange transition-colors">./contact</button>
+                    <span class="animate-terminal-cursor">▊</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="min-h-screen flex items-center justify-center relative overflow-hidden pt-24">
+        <div class="parallax-layer" style="transform: translateZ(0);">
+            <!-- Geometric abstract pattern background -->
+            <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=1080" 
+                 alt="Geometric abstract pattern" 
+                 class="absolute inset-0 w-full h-full object-cover opacity-10" />
+        </div>
+        
+        <div class="relative z-10 text-center max-w-4xl mx-auto px-4">
+            <div class="floating-element">
+                <h1 class="text-8xl font-bold mb-4 glitch-text" data-text="SKULLCODE">
+                    SKULLCODE
+                </h1>
+            </div>
+            
+            <div class="terminal-window p-8 mt-8">
+                <div class="font-mono text-left">
+                    <div class="text-gruvbox-green mb-2">$ initializing_creative_process.exe</div>
+                    <div class="text-gruvbox-orange mb-2">[████████████████████] 100%</div>
+                    <div class="text-gruvbox-cream mb-4">✓ Digital artistry loaded</div>
+                    <div class="text-gruvbox-cream mb-4">✓ Code mastery initialized</div>
+                    <div class="text-gruvbox-cream mb-6">✓ Creative chaos unleashed</div>
+                    <div class="text-center">
+                        <button class="bg-gruvbox-orange hover:bg-gruvbox-orange-dark px-8 py-3 rounded font-sans font-semibold text-gruvbox-dark transition-all transform hover:scale-105">
+                            ENTER THE MATRIX
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Hexagons -->
+        <div class="absolute top-20 right-20 floating-element">
+            <div class="hexagon"></div>
+        </div>
+        <div class="absolute bottom-32 left-16 floating-element" style="animation-delay: -2s;">
+            <div class="hexagon"></div>
+        </div>
+        <div class="absolute top-1/2 right-32 floating-element" style="animation-delay: -4s;">
+            <div class="hexagon"></div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section class="py-24 px-4 relative">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-5xl font-bold mb-4 text-gruvbox-orange">
+                    <span class="font-mono">[SERVICES]</span>
+                </h2>
+                <div class="w-32 h-1 bg-gruvbox-green mx-auto"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Web Development Card -->
+                <div class="terminal-window p-6 card-3d group">
+                    <!-- Cyberpunk interface elements -->
+                    <img src="https://pixabay.com/get/g794ddb6f09f1d7f7ecf212faf1131027d5f0a3c9b64b87720fa63a4006cbaed108010d3d0dccf063787206b9b9ea4988d120c0a67c076d56db2bfc462277543b_1280.jpg" 
+                         alt="Cyberpunk digital interface" 
+                         class="w-full h-32 object-cover rounded mb-4 opacity-80 group-hover:opacity-100 transition-opacity" />
+                    <div class="font-mono text-gruvbox-orange mb-2">./web_development</div>
+                    <h3 class="text-xl font-bold mb-3">Code Architecture</h3>
+                    <p class="text-gruvbox-beige mb-4">Building digital experiences that transcend the ordinary. Full-stack mastery with artistic flair.</p>
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-code text-gruvbox-green mr-2"></i>
+                        <span>React • Node • Python</span>
+                    </div>
+                </div>
+
+                <!-- UI/UX Design Card -->
+                <div class="terminal-window p-6 card-3d group">
+                    <!-- Industrial design texture -->
+                    <img src="https://images.unsplash.com/photo-1581833971358-2c8b550f87b3?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200" 
+                         alt="Industrial metal texture and design" 
+                         class="w-full h-32 object-cover rounded mb-4 opacity-80 group-hover:opacity-100 transition-opacity" />
+                    <div class="font-mono text-gruvbox-orange mb-2">./ui_ux_design</div>
+                    <h3 class="text-xl font-bold mb-3">Interface Alchemy</h3>
+                    <p class="text-gruvbox-beige mb-4">Crafting user experiences that feel like digital magic. Where aesthetics meet functionality.</p>
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-palette text-gruvbox-green mr-2"></i>
+                        <span>Figma • Adobe • Prototyping</span>
+                    </div>
+                </div>
+
+                <!-- Digital Art Card -->
+                <div class="terminal-window p-6 card-3d group">
+                    <!-- Geometric abstract pattern -->
+                    <img src="https://images.unsplash.com/photo-1541701494587-cb58502866ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200" 
+                         alt="Abstract geometric art with vibrant colors" 
+                         class="w-full h-32 object-cover rounded mb-4 opacity-80 group-hover:opacity-100 transition-opacity" />
+                    <div class="font-mono text-gruvbox-orange mb-2">./digital_art</div>
+                    <h3 class="text-xl font-bold mb-3">Visual Necromancy</h3>
+                    <p class="text-gruvbox-beige mb-4">Bringing ideas to life through digital artistry. From concept to pixel-perfect reality.</p>
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-brush text-gruvbox-green mr-2"></i>
+                        <span>Digital Painting • 3D • Animation</span>
+                    </div>
+                </div>
+
+                <!-- Brand Identity Card -->
+                <div class="terminal-window p-6 card-3d group">
+                    <!-- Architectural blueprint -->
+                    <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200" 
+                         alt="Detailed architectural blueprint drawings" 
+                         class="w-full h-32 object-cover rounded mb-4 opacity-80 group-hover:opacity-100 transition-opacity" />
+                    <div class="font-mono text-gruvbox-orange mb-2">./brand_identity</div>
+                    <h3 class="text-xl font-bold mb-3">Identity Forge</h3>
+                    <p class="text-gruvbox-beige mb-4">Sculpting brand identities that leave lasting impressions. Your digital DNA encoded.</p>
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-fingerprint text-gruvbox-green mr-2"></i>
+                        <span>Logo • Brand Guide • Strategy</span>
+                    </div>
+                </div>
+
+                <!-- Motion Graphics Card -->
+                <div class="terminal-window p-6 card-3d group">
+                    <!-- Cyberpunk interface elements -->
+                    <img src="https://images.unsplash.com/photo-1635070041078-e363dbe005cb?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200" 
+                         alt="Futuristic cyberpunk interface design" 
+                         class="w-full h-32 object-cover rounded mb-4 opacity-80 group-hover:opacity-100 transition-opacity" />
+                    <div class="font-mono text-gruvbox-orange mb-2">./motion_graphics</div>
+                    <h3 class="text-xl font-bold mb-3">Motion Sorcery</h3>
+                    <p class="text-gruvbox-beige mb-4">Animating the impossible. Bringing static designs to life with fluid motion and soul.</p>
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-play text-gruvbox-green mr-2"></i>
+                        <span>After Effects • Cinema 4D • WebGL</span>
+                    </div>
+                </div>
+
+                <!-- Consultation Card -->
+                <div class="terminal-window p-6 card-3d group">
+                    <!-- Industrial design texture -->
+                    <img src="https://images.unsplash.com/photo-1567789884554-0b844b597180?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=200" 
+                         alt="Industrial machinery and design elements" 
+                         class="w-full h-32 object-cover rounded mb-4 opacity-80 group-hover:opacity-100 transition-opacity" />
+                    <div class="font-mono text-gruvbox-orange mb-2">./consultation</div>
+                    <h3 class="text-xl font-bold mb-3">Digital Strategy</h3>
+                    <p class="text-gruvbox-beige mb-4">Strategic guidance for your digital transformation. Navigate the complex landscape with expert insight.</p>
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-lightbulb text-gruvbox-green mr-2"></i>
+                        <span>Strategy • Audit • Optimization</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Code Section -->
+    <section class="py-24 px-4 bg-gruvbox-bg relative">
+        <div class="max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-4xl font-bold mb-6">
+                        <span class="text-gruvbox-orange font-mono">{'</span>
+                        <span>CODE_ARTISTRY</span>
+                        <span class="text-gruvbox-orange font-mono">'}</span>
+                    </h2>
+                    <p class="text-xl text-gruvbox-beige mb-8">
+                        Where programming meets artistic vision. Every line of code is crafted with precision and passion.
+                    </p>
+                    <div class="space-y-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-3 h-3 bg-gruvbox-orange rounded-full"></div>
+                            <span class="font-mono">Clean, maintainable code architecture</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="w-3 h-3 bg-gruvbox-green rounded-full"></div>
+                            <span class="font-mono">Performance-optimized solutions</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="w-3 h-3 bg-gruvbox-orange rounded-full"></div>
+                            <span class="font-mono">Cutting-edge tech stack mastery</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="terminal-window">
+                    <div class="bg-gruvbox-gray px-4 py-2 flex items-center space-x-2 rounded-t-lg">
+                        <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                        <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                        <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                        <span class="text-sm font-mono ml-4">skull_code.js</span>
+                    </div>
+                    <div class="p-6 font-mono text-sm">
+                        <div class="text-gruvbox-green mb-1">// Bringing visions to life</div>
+                        <div class="text-gruvbox-orange mb-1">const</div>
+                        <span class="text-gruvbox-cream">createMagic = </span>
+                        <span class="text-gruvbox-beige">(</span>
+                        <span class="text-gruvbox-cream">vision</span>
+                        <span class="text-gruvbox-beige">) =&gt; {</span>
+                        <div class="ml-4 text-gruvbox-orange mb-1">return</div>
+                        <div class="ml-6 text-gruvbox-cream">vision</div>
+                        <div class="ml-8 text-gruvbox-beige">.transform(</div>
+                        <span class="text-gruvbox-green">'code'</span>
+                        <span class="text-gruvbox-beige">)</span>
+                        <div class="ml-8 text-gruvbox-beige">.enhance(</div>
+                        <span class="text-gruvbox-green">'creativity'</span>
+                        <span class="text-gruvbox-beige">)</span>
+                        <div class="ml-8 text-gruvbox-beige">.deploy(</div>
+                        <span class="text-gruvbox-green">'reality'</span>
+                        <span class="text-gruvbox-beige">);</span>
+                        <div class="text-gruvbox-beige">};</div>
+                        <div class="mt-4 text-gruvbox-green">// ☠️ Digital necromancy at its finest</div>
+                        <div class="text-gruvbox-orange">execute</div>
+                        <span class="text-gruvbox-beige">(</span>
+                        <span class="text-gruvbox-cream">createMagic</span>
+                        <span class="text-gruvbox-beige">);</span>
+                        <span class="animate-terminal-cursor ml-2">▊</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Portfolio Showcase -->
+    <section class="py-24 px-4">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-5xl font-bold mb-4">
+                    <span class="text-gruvbox-orange font-mono">[PORTFOLIO.exe]</span>
+                </h2>
+                <p class="text-xl text-gruvbox-beige">Recent digital resurrections</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <!-- Project 1 -->
+                <div class="terminal-window group overflow-hidden">
+                    <!-- Architectural blueprint -->
+                    <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=400" 
+                         alt="Modern architectural blueprint with technical drawings" 
+                         class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <div class="p-6">
+                        <div class="font-mono text-gruvbox-orange text-sm mb-2">./project_necropolis</div>
+                        <h3 class="text-2xl font-bold mb-3">Digital Architecture</h3>
+                        <p class="text-gruvbox-beige mb-4">
+                            A complete brand overhaul for a futuristic architecture firm. Clean lines meet digital chaos.
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">React</span>
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">Three.js</span>
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">GSAP</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project 2 -->
+                <div class="terminal-window group overflow-hidden">
+                    <!-- Industrial design texture -->
+                    <img src="https://images.unsplash.com/photo-1581833971358-2c8b550f87b3?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=400" 
+                         alt="Complex industrial machinery with metallic textures" 
+                         class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <div class="p-6">
+                        <div class="font-mono text-gruvbox-orange text-sm mb-2">./project_machina</div>
+                        <h3 class="text-2xl font-bold mb-3">Industrial Interface</h3>
+                        <p class="text-gruvbox-beige mb-4">
+                            Manufacturing dashboard that transforms complex data into intuitive visual narratives.
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">Vue.js</span>
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">D3.js</span>
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">Node.js</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project 3 -->
+                <div class="terminal-window group overflow-hidden">
+                    <!-- Geometric abstract pattern -->
+                    <img src="https://pixabay.com/get/gb30a208cf146377a76471b0b9afa473e544d241546b6a063a1dce4d853c54f4fbbbf57852d202d90edbcfb6b5f11aafe0c5b05fcc32d06d1d04e5a8cfb3e4024_1280.jpg" 
+                         alt="Vibrant geometric patterns and abstract shapes" 
+                         class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <div class="p-6">
+                        <div class="font-mono text-gruvbox-orange text-sm mb-2">./project_synthwave</div>
+                        <h3 class="text-2xl font-bold mb-3">Retro Gaming Hub</h3>
+                        <p class="text-gruvbox-beige mb-4">
+                            A nostalgic journey through pixel art and 8-bit soundscapes. Gaming platform reimagined.
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">WebGL</span>
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">Canvas API</span>
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">Web Audio</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project 4 -->
+                <div class="terminal-window group overflow-hidden">
+                    <!-- Cyberpunk interface elements -->
+                    <img src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=400" 
+                         alt="Futuristic cyberpunk interface with neon elements" 
+                         class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <div class="p-6">
+                        <div class="font-mono text-gruvbox-orange text-sm mb-2">./project_neural</div>
+                        <h3 class="text-2xl font-bold mb-3">AI Visualization</h3>
+                        <p class="text-gruvbox-beige mb-4">
+                            Making artificial intelligence tangible through interactive data visualization and neural network mapping.
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">TensorFlow.js</span>
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">Python</span>
+                            <span class="px-3 py-1 bg-gruvbox-gray text-sm rounded-full">WebRTC</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Terminal -->
+    <section class="py-24 px-4 bg-gruvbox-bg">
+        <div class="max-w-4xl mx-auto">
+            <div class="terminal-window">
+                <div class="bg-gruvbox-gray px-4 py-2 flex items-center space-x-2 rounded-t-lg">
+                    <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                    <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                    <span class="text-sm font-mono ml-4">contact_ritual.terminal</span>
+                </div>
+                <div class="p-8 font-mono">
+                    <div class="text-gruvbox-green mb-4">$ initiating_contact_protocol...</div>
+                    <div class="text-gruvbox-orange mb-6">Connection established ✓</div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                        <div>
+                            <h3 class="text-2xl font-bold mb-4 text-gruvbox-orange">TRANSMIT_MESSAGE:</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-gruvbox-beige mb-2">your_name:</label>
+                                    <input type="text" class="w-full bg-gruvbox-dark border border-gruvbox-gray rounded px-3 py-2 text-gruvbox-cream focus:border-gruvbox-orange focus:outline-none" placeholder="Enter designation...">
+                                </div>
+                                <div>
+                                    <label class="block text-gruvbox-beige mb-2">your_email:</label>
+                                    <input type="email" class="w-full bg-gruvbox-dark border border-gruvbox-gray rounded px-3 py-2 text-gruvbox-cream focus:border-gruvbox-orange focus:outline-none" placeholder="neural@link.net">
+                                </div>
+                                <div>
+                                    <label class="block text-gruvbox-beige mb-2">message_body:</label>
+                                    <textarea rows="4" class="w-full bg-gruvbox-dark border border-gruvbox-gray rounded px-3 py-2 text-gruvbox-cream focus:border-gruvbox-orange focus:outline-none" placeholder="// Your vision goes here..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h3 class="text-2xl font-bold mb-4 text-gruvbox-orange">DIRECT_CHANNELS:</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fab fa-github text-gruvbox-green text-xl"></i>
+                                    <span>github.com/skullcode</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <i class="fab fa-linkedin text-gruvbox-green text-xl"></i>
+                                    <span>linkedin.com/in/skullcode</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <i class="fab fa-twitter text-gruvbox-green text-xl"></i>
+                                    <span>@skullcode_dev</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-envelope text-gruvbox-green text-xl"></i>
+                                    <span>hello@skullcode.dev</span>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-8">
+                                <div class="text-gruvbox-beige mb-2">system_status:</div>
+                                <div class="text-gruvbox-green">● ONLINE - Ready for collaboration</div>
+                                <div class="text-gruvbox-green">● CREATIVE_MODE - Enabled</div>
+                                <div class="text-gruvbox-green">● COFFEE_LEVEL - Optimal</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button class="bg-gruvbox-orange hover:bg-gruvbox-orange-dark px-8 py-3 rounded font-sans font-semibold text-gruvbox-dark transition-all transform hover:scale-105">
+                            EXECUTE_TRANSMISSION()
+                        </button>
+                    </div>
+                    
+                    <div class="mt-6 text-center text-gruvbox-beige">
+                        <span class="animate-terminal-cursor">▊</span> Awaiting your command...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 px-4 border-t border-gruvbox-gray">
+        <div class="max-w-6xl mx-auto text-center">
+            <div class="ascii-skull text-xs mb-4">
+     ☠️ SKULLCODE
+    /||\ Digital Necromancy
+   / || \ Since 2024
+  /_____\
+            </div>
+            <p class="text-gruvbox-beige font-mono">
+                © 2024 SKULLCODE. All digital souls reserved. | 
+                <span class="text-gruvbox-orange">Crafted with dark magic and clean code</span>
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        (function() {
+            // Matrix Background Animation
+            const matrixBg = document.getElementById('matrixBg');
+            const characters = '01ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ';
+            
+            function createMatrixChar() {
+                const char = document.createElement('div');
+                char.className = 'matrix-char';
+                char.textContent = characters.charAt(Math.floor(Math.random() * characters.length));
+                char.style.left = Math.random() * 100 + '%';
+                char.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                char.style.opacity = Math.random() * 0.3;
+                matrixBg.appendChild(char);
+                
+                setTimeout(() => {
+                    char.remove();
+                }, 5000);
+            }
+            
+            setInterval(createMatrixChar, 100);
+
+            // ASCII Skull Morph Animation
+            const asciiSkull = document.getElementById('asciiSkull');
+            const skullStates = [
+                `     ☠️\n    /||\\\n   / || \\\n  /_____\\`,
+                `     💀\n    /||\\\n   / || \\\n  /_____\\`,
+                `     🔥\n    /||\\\n   / || \\\n  /_____\\`,
+                `     ☠️\n    /||\\\n   / || \\\n  /_____\\`
+            ];
+            let currentState = 0;
+            
+            setInterval(() => {
+                currentState = (currentState + 1) % skullStates.length;
+                asciiSkull.textContent = skullStates[currentState];
+            }, 3000);
+
+            // Parallax Effect
+            window.addEventListener('scroll', () => {
+                const scrolled = window.pageYOffset;
+                const rate = scrolled * -0.5;
+                
+                document.querySelectorAll('.parallax-layer').forEach(layer => {
+                    layer.style.transform = `translate3d(0, ${rate}px, 0)`;
+                });
+            });
+
+            // Cursor Particle System
+            const particles = [];
+            const particleCount = 5;
+            
+            document.addEventListener('mousemove', (e) => {
+                if (particles.length < particleCount) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = e.clientX + 'px';
+                    particle.style.top = e.clientY + 'px';
+                    document.body.appendChild(particle);
+                    particles.push(particle);
+                    
+                    setTimeout(() => {
+                        particle.remove();
+                        particles.shift();
+                    }, 1000);
+                }
+            });
+
+            // Intersection Observer for animations
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.animationPlayState = 'running';
+                        entry.target.classList.add('animate-fade-in-up');
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.card-3d, .terminal-window').forEach(el => {
+                observer.observe(el);
+            });
+
+            // TODO: Implement business logic for form submissions
+            // TODO: Add state management for interactive elements
+            // TODO: Implement API calls for contact form
+            // TODO: Add loading states and error handling
+            // TODO: Implement analytics tracking
+            // TODO: Add accessibility improvements
+            // TODO: Optimize performance with lazy loading
+            // TODO: Add PWA capabilities
+            // TODO: Implement dark/light mode toggle
+            // TODO: Add internationalization support
+
+        })();
+    </script>
+</body>
+</html>
